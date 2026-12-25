@@ -1,0 +1,33 @@
+name: update
+on:
+  schedule:
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: download and split
+        run: |
+          curl -fsSL --retry 3 -o list.txt https://blocklistproject.github.io/Lists/alt-version/porn-nl.txt
+          bash split.sh list.txt public 8
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+      - name: keepalive (monthly commit)
+        run: |
+          date +%Y-%m > last-run.txt
+          git add last-run.txt
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -m "keepalive" && git push
