@@ -17,8 +17,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: download and split
         run: |
-          curl -fsSL --retry 3 -o list.txt https://blocklistproject.github.io/Lists/alt-version/porn-nl.txt
-          bash split.sh list.txt public 8
+          while read -r name parts; do
+            curl -fsSL --compressed --retry 3 -o "$name.txt" "https://blocklistproject.github.io/Lists/alt-version/$name-nl.txt"
+            bash split.sh "$name.txt" public "$name" "$parts"
+          done <<'LISTS'
+          porn 8
+          abuse 4
+          gambling 3
+          fraud 2
+          ads 2
+          phishing 2
+          tracking 2
+          LISTS
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
